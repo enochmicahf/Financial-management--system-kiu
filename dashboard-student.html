@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - KIU Financial System</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .program-selector { margin-bottom: 20px; }
+        .program-selector select { padding: 8px; width: 300px; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>KIU Financial System - Student Portal</h1>
+        <div>
+            <span id="welcomeUser"></span>
+            <a href="index.html">Logout</a>
+        </div>
+    </div>
+    <div class="container">
+        <div class="sidebar">
+            <ul>
+                <li><a href="#" onclick="showSection('dashboard')">Dashboard</a></li>
+                <li><a href="#" onclick="showSection('balance')">Fee Balance</a></li>
+                <li><a href="#" onclick="showSection('payments')">Make Payment</a></li>
+                <li><a href="#" onclick="showSection('history')">Payment History</a></li>
+                <li><a href="#" onclick="showSection('examcard')">Exam Card</a></li>
+                <li><a href="#" onclick="showSection('notifications')">Notifications</a></li>
+                <li><a href="#" onclick="showSection('upload')">Upload Proof</a></li>
+            </ul>
+        </div>
+        <div class="main" id="mainContent">
+            <!-- Dashboard content will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        // Get current user from session
+        let currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('welcomeUser').innerText = `Welcome, ${currentUser.name} (${currentUser.studentId})`;
+
+        // Mock student data (in a real app, this would come from a database)
+        const studentData = {
+            balance: 1250000,
+            currency: 'UGX',
+            latePenalty: 0,
+            cleared: false,
+            program: currentUser.program || 'BCS',
+            paymentHistory: [
+                { date: '2026-02-10', ref: 'TX123456', amount: 500000, method: 'MTN', status: 'Verified' },
+                { date: '2026-01-15', ref: 'TX123455', amount: 200000, method: 'Airtel', status: 'Verified' }
+            ],
+            notifications: [
+                { id: 1, message: 'Payment of UGX 500,000 received and verified on 10th Feb 2026.', type: 'info' },
+                { id: 2, message: 'Reminder: Fee deadline 30th March 2026. Late penalty UGX 60,000 applies.', type: 'warning' },
+                { id: 3, message: 'Your exam card is ready for download.', type: 'success' }
+            ]
+        };
+
+        // Fee structures
+        const feeStructures = {
+            'BCS': { tuition: 2000000, functional: 700000 },
+            'BBA': { tuition: 1800000, functional: 700000 },
+            'Health Science': { tuition: 2000000, functional: 700000 },
+            'Masters': { tuition: 2000000, functional: 1000000 },
+            'Diploma': { tuition: 1100000, functional: 500000 }
+        };
+
+        const otherFees = {
+            researchMasters: 1000000,
+            researchPhD: 1200000
+        };
+
+        function showSection(section) {
+            const main = document.getElementById('mainContent');
+            let html = '';
+
+            if (section === 'dashboard') {
+                html = `
+                    <div class="notification">
+                        <strong>New:</strong> Your fee payment deadline is 30th March 2026. Late penalty applies after.
+                    </div>
+                    <div class="card">
+                        <h3>Current Fee Balance</h3>
+                        <p class="balance">${formatCurrency(studentData.balance, studentData.currency)}</p>
+                        <p>Outstanding: Tuition - ${formatCurrency(800000, studentData.currency)} | Functional - ${formatCurrency(450000, studentData.currency)}</p>
+                        ${studentData.latePenalty > 0 ? `<p style="color:red;">Late Penalty: ${formatCurrency(studentData.latePenalty, studentData.currency)}</p>` : ''}
+                        <button class="btn" onclick="showSection('payments')">Pay Now</button>
+                    </div>
+                    <div class="card">
+                        <h3>Recent Transactions</h3>
+                        <table>
+                            <tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr>
+                            ${studentData.paymentHistory.map(p => `<tr><td>${p.date}</td><td>${p.method}</td><td>${formatCurrency(p.amount, 'UGX')}</td><td class="status-verified">${p.status}</td></tr>`).join('')}
+                        </table>
+                    </div>
+                `;
+            } else if (section === 'balance') {
+                const prog = studentData.program;
+                const fees = feeStructures[prog] || feeStructures['BCS'];
+                html = `
+                    <div class="card">
+                        <h3>Fee Balance Details</h3>
+                        <div class="program-selector">
+                            <label for="program">Your Program:</label>
+                            <input type="text" id="program" value="${prog}" readonly style="padding:8px; width:300px;">
+                        </div>
+                        <div class="fee-breakdown">
+                            <p><strong>Tuition:</strong> ${formatCurrency(fees.tuition, studentData.currency)}</p>
+                            <p><strong>Functional Fees:</strong> ${formatCurrency(fees.functional, studentData.currency)}</p>
+                            <p><strong>Other Fees (if applicable):</strong></p>
+                            <ul>
+                                <li>Application: ${formatCurrency(otherFees.application, studentData.currency)}</li>
+                                <li>Freshers' Gown: ${formatCurrency(otherFees.freshersGown, studentData.currency)}</li>
+                                ${prog === 'Masters' ? `<li>Research Fee (Masters): ${formatCurrency(otherFees.researchMasters, studentData.currency)}</li>` : ''}
+                                ${prog === 'PhD' ? `<li>Research Fee (PhD): ${formatCurrency(otherFees.researchPhD, studentData.currency)}</li>` : ''}
+                            </ul>
+                        </div>
+                        <p><strong>Total Outstanding: ${formatCurrency(studentData.balance, studentData.currency)}</strong></p>
+                        ${studentData.latePenalty > 0 ? `<p style="color:red;">Late Penalty Applied: ${formatCurrency(studentData.latePenalty, studentData.currency)}</p>` : ''}
+                        <button class="btn" onclick="showSection('payments')">Make Payment</button>
+                    </div>
+                `;
+            } else if (section === 'payments') {
+                html = `
+                    <div class="card">
+                        <h3>Make a Payment</h3>
+                        <div class="currency-toggle">
+                            <label>Currency:</label>
+                            <label><input type="radio" name="currency" value="UGX" checked onchange="toggleCurrency('UGX')"> UGX</label>
+                            <label><input type="radio" name="currency" value="USD" onchange="toggleCurrency('USD')"> USD</label>
+                        </div>
+                        <p>Select payment method:</p>
+                        <div class="payment-methods">
+                            <div class="payment-method" onclick="payWithMobileMoney('MTN')">
+                                <strong>MTN Mobile Money</strong>
+                            </div>
+                            <div class="payment-method" onclick="payWithMobileMoney('Airtel')">
+                                <strong>Airtel Money</strong>
+                            </div>
+                            <div class="payment-method" onclick="payWithBank()">
+                                <strong>Bank Transfer</strong>
+                            </div>
+                        </div>
+                        <div id="paymentForm" style="margin-top:20px;"></div>
+                    </div>
+                `;
+            } else if (section === 'history') {
+                html = `
+                    <div class="card">
+                        <h3>Payment History</h3>
+                        <table>
+                            <tr><th>Date</th><th>Reference</th><th>Amount</th><th>Method</th><th>Status</th></tr>
+                            ${studentData.paymentHistory.map(p => `<tr><td>${p.date}</td><td>${p.ref}</td><td>${formatCurrency(p.amount, 'UGX')}</td><td>${p.method}</td><td class="status-verified">${p.status}</td></tr>`).join('')}
+                        </table>
+                    </div>
+                `;
+            } else if (section === 'examcard') {
+                const cleared = studentData.balance <= 0 && studentData.latePenalty <= 0;
+                html = `
+                    <div class="card qr-section">
+                        <h3>Examination Card</h3>
+                        <p>Student: ${currentUser.name} (${currentUser.studentId}) - ${studentData.program}</p>
+                        <p>Fee Status: ${cleared ? 'Fully Cleared' : 'Not Cleared'}</p>
+                        ${cleared ? `
+                            <div class="qr-code">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=KIU-${currentUser.studentId}-2026" alt="QR Code">
+                            </div>
+                            <p>Scan QR code for verification or download below.</p>
+                            <button class="btn" onclick="downloadExamCard()">Download PDF</button>
+                            <p><small>Valid for Semester II 2025/2026</small></p>
+                        ` : '<p style="color:red;">Clear your fees to download exam card.</p>'}
+                    </div>
+                `;
+            } else if (section === 'notifications') {
+                html = `
+                    <div class="card">
+                        <h3>Notifications</h3>
+                        ${studentData.notifications.map(n => `<div class="notification">${n.message}</div>`).join('')}
+                    </div>
+                `;
+            } else if (section === 'upload') {
+                html = `
+                    <div class="card">
+                        <h3>Upload Proof of Payment</h3>
+                        <p>If you made a bank transfer or mobile money payment, upload the receipt here for verification.</p>
+                        <div class="upload-area">
+                            <input type="file" id="proofFile" accept="image/*,application/pdf">
+                            <button class="btn" onclick="uploadProof()">Upload</button>
+                        </div>
+                        <div id="uploadMessage"></div>
+                    </div>
+                `;
+            }
+            main.innerHTML = html;
+        }
+
+        // Helper functions
+        function formatCurrency(amount, currency) {
+            return currency === 'UGX' ? `UGX ${amount.toLocaleString()}` : `$${(amount / 3700).toFixed(2)}`;
+        }
+
+        function toggleCurrency(currency) {
+            studentData.currency = currency;
+            showSection(document.querySelector('.sidebar a.active')?.textContent.toLowerCase() || 'dashboard');
+        }
+
+        function payWithMobileMoney(provider) {
+            const formDiv = document.getElementById('paymentForm');
+            if (formDiv) {
+                formDiv.innerHTML = `
+                    <h4>Pay with ${provider} Mobile Money (${studentData.currency})</h4>
+                    <input type="text" placeholder="Phone Number" style="width:100%; padding:10px; margin:5px 0;">
+                    <input type="number" placeholder="Amount" style="width:100%; padding:10px; margin:5px 0;">
+                    <button class="btn" onclick="initiatePayment('${provider}')">Pay Now</button>
+                `;
+            }
+        }
+
+        function payWithBank() {
+            const formDiv = document.getElementById('paymentForm');
+            if (formDiv) {
+                formDiv.innerHTML = `
+                    <h4>Bank Transfer (${studentData.currency})</h4>
+                    <p><strong>Bank:</strong> Stanbic Bank<br>
+                    <strong>Account Name:</strong> KIU Fees Collection<br>
+                    <strong>Account Number:</strong> 1234567890<br>
+                    <strong>Branch:</strong> Main</p>
+                    <button class="btn" onclick="simulateBankPayment()">I have paid</button>
+                `;
+            }
+        }
+
+        function initiatePayment(provider) {
+            alert(`Initiating payment via ${provider}... (Mock)`);
+            setTimeout(() => {
+                alert('Payment successful! Your balance will update after verification.');
+            }, 2000);
+        }
+
+        function simulateBankPayment() {
+            alert('Please upload your receipt in the Upload Proof section.');
+            showSection('upload');
+        }
+
+        function uploadProof() {
+            const file = document.getElementById('proofFile').files[0];
+            if (file) {
+                document.getElementById('uploadMessage').innerHTML = `<span style="color:green;">File "${file.name}" uploaded successfully. Awaiting verification.</span>`;
+            } else {
+                alert('Please select a file.');
+            }
+        }
+
+        function downloadExamCard() {
+            alert('Downloading exam card PDF... (Mock)');
+        }
+
+        // Show dashboard by default
+        window.onload = function() {
+            showSection('dashboard');
+        };
+    </script>
+</body>
+</html>

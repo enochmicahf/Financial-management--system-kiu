@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Admin - KIU Financial System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>KIU Financial System - Finance Admin</h1>
+        <div>
+            <span id="welcomeUser"></span>
+            <a href="index.html">Logout</a>
+        </div>
+    </div>
+    <div class="container">
+        <div class="sidebar">
+            <ul>
+                <li><a href="#" onclick="showSection('dashboard')">Dashboard</a></li>
+                <li><a href="#" onclick="showSection('pending')">Pending Verifications</a></li>
+                <li><a href="#" onclick="showSection('students')">Manage Students</a></li>
+                <li><a href="#" onclick="showSection('fees')">Fee Structures</a></li>
+                <li><a href="#" onclick="showSection('penalties')">Late Penalties</a></li>
+                <li><a href="#" onclick="showSection('notifications')">Send Notifications</a></li>
+                <li><a href="#" onclick="showSection('reports')">Reports</a></li>
+            </ul>
+        </div>
+        <div class="main" id="mainContent">
+            <!-- Content will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        let currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+        document.getElementById('welcomeUser').innerText = `Welcome, ${currentUser.name}`;
+
+        // Mock data
+        let feeStructures = {
+            tuition: { Diploma: 1122000, Bachelor: 2852300, Masters: 2255000 },
+            functional: { 'Health Science Degree': 700000, 'Health Science Diploma': 550000, 'Health Science Certificate': 350000, 'Arts Bachelor': 700000, 'Arts Diploma': 500000 },
+            other: { application: 50000, freshersGown: 50000, researchMasters: 1000000, researchPhD: 1200000 }
+        };
+
+        let pendingPayments = [
+            { id: 1, student: 'Mary (STU001)', amount: 350000, method: 'Bank Receipt', date: '2026-02-18' },
+            { id: 2, student: 'Phiona (STU002)', amount: 120000, method: 'MTN', date: '2026-02-18' }
+        ];
+
+        function showSection(section) {
+            const main = document.getElementById('mainContent');
+            let html = '';
+
+            if (section === 'dashboard') {
+                html = `
+                    <div class="dashboard-stats">
+                        <div class="stat-box"><h3>UGX 45.2M</h3><p>Total Collected (Feb)</p></div>
+                        <div class="stat-box"><h3>UGX 12.8M</h3><p>Outstanding</p></div>
+                        <div class="stat-box"><h3>${pendingPayments.length}</h3><p>Pending Verifications</p></div>
+                        <div class="stat-box"><h3>1,234</h3><p>Active Students</p></div>
+                    </div>
+                    <div class="card">
+                        <h3>Recent Transactions</h3>
+                        <table>
+                            <tr><th>Date</th><th>Student</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th></tr>
+                            <tr><td>2026-02-18</td><td>Mary (STU001)</td><td>500,000</td><td>MTN</td><td class="status-pending">Pending</td><td><button class="btn" onclick="verifyPayment(123)">Verify</button></td></tr>
+                            <tr><td>2026-02-17</td><td>Phiona (STU002)</td><td>200,000</td><td>Airtel</td><td class="status-verified">Verified</td><td></td></tr>
+                        </table>
+                    </div>
+                `;
+            } else if (section === 'pending') {
+                html = `
+                    <div class="card">
+                        <h3>Pending Verifications</h3>
+                        <table>
+                            <tr><th>ID</th><th>Student</th><th>Amount</th><th>Method</th><th>Date</th><th>Action</th></tr>
+                            ${pendingPayments.map(p => `
+                                <tr>
+                                    <td>${p.id}</td><td>${p.student}</td><td>UGX ${p.amount}</td><td>${p.method}</td><td>${p.date}</td>
+                                    <td><button class="btn" onclick="verifyPayment(${p.id})">Verify</button> <button class="btn" onclick="rejectPayment(${p.id})">Reject</button></td>
+                                </tr>`).join('')}
+                        </table>
+                    </div>
+                `;
+            } else if (section === 'students') {
+                // Get all students from localStorage
+                const users = JSON.parse(localStorage.getItem('users')).filter(u => u.role === 'student');
+                html = `
+                    <div class="card">
+                        <h3>Manage Students</h3>
+                        <input type="text" placeholder="Search by name or ID" style="width:300px; padding:8px; margin-bottom:10px;">
+                        <button class="btn">Search</button>
+                        <table>
+                            <tr><th>ID</th><th>Name</th><th>Program</th><th>Balance</th><th>Status</th><th>Actions</th></tr>
+                            ${users.map(u => `<tr><td>${u.studentId}</td><td>${u.name}</td><td>${u.program}</td><td>1,250,000</td><td>Partial</td><td><button class="btn">Adjust</button> <button class="btn">View</button></td></tr>`).join('')}
+                        </table>
+                    </div>
+                `;
+            } else if (section === 'fees') {
+                html = `
+                    <div class="card">
+                        <h3>Manage Fee Structures</h3>
+                        <h4>Tuition Fees</h4>
+                        <label>Diploma: UGX <input type="number" value="${feeStructures.tuition.Diploma}" onchange="updateFee('tuition', 'Diploma', this.value)"></label><br>
+                        <label>Bachelor: UGX <input type="number" value="${feeStructures.tuition.Bachelor}" onchange="updateFee('tuition', 'Bachelor', this.value)"></label><br>
+                        <label>Masters: UGX <input type="number" value="${feeStructures.tuition.Masters}" onchange="updateFee('tuition', 'Masters', this.value)"></label><br>
+                        <h4>Functional Fees</h4>
+                        <label>Health Science Degree: UGX <input type="number" value="${feeStructures.functional['Health Science Degree']}" onchange="updateFee('functional', 'Health Science Degree', this.value)"></label><br>
+                        <label>Health Science Diploma: UGX <input type="number" value="${feeStructures.functional['Health Science Diploma']}" onchange="updateFee('functional', 'Health Science Diploma', this.value)"></label><br>
+                        <label>Arts Bachelor: UGX <input type="number" value="${feeStructures.functional['Arts Bachelor']}" onchange="updateFee('functional', 'Arts Bachelor', this.value)"></label><br>
+                        <h4>Other Fees</h4>
+                        <label>Application: UGX <input type="number" value="${feeStructures.other.application}" onchange="updateFee('other', 'application', this.value)"></label><br>
+                        <label>Freshers' Gown: UGX <input type="number" value="${feeStructures.other.freshersGown}" onchange="updateFee('other', 'freshersGown', this.value)"></label><br>
+                        <label>Research (Masters): UGX <input type="number" value="${feeStructures.other.researchMasters}" onchange="updateFee('other', 'researchMasters', this.value)"></label><br>
+                        <label>Research (PhD): UGX <input type="number" value="${feeStructures.other.researchPhD}" onchange="updateFee('other', 'researchPhD', this.value)"></label><br>
+                        <button class="btn" onclick="saveFeeChanges()">Save All Changes</button>
+                    </div>
+                `;
+            } else if (section === 'penalties') {
+                html = `
+                    <div class="card">
+                        <h3>Late Payment Penalties</h3>
+                        <label>Penalty Amount (UGX): <input type="number" id="penaltyUGX" value="60000"></label><br>
+                        <label>Penalty Amount (USD): <input type="number" id="penaltyUSD" value="20"></label><br>
+                        <label>Payment Deadline: <input type="date" id="deadline" value="2026-03-30"></label><br>
+                        <button class="btn" onclick="setPenalty()">Apply to All Eligible</button>
+                        <p>Note: Penalties will be applied to students with outstanding balance after deadline.</p>
+                    </div>
+                `;
+            } else if (section === 'notifications') {
+                html = `
+                    <div class="card">
+                        <h3>Send Bulk Notification</h3>
+                        <p>Recipients:</p>
+                        <select id="notifyRecipients" style="width:100%; padding:10px; margin-bottom:10px;">
+                            <option value="all">All Students</option>
+                            <option value="outstanding">Students with Outstanding Balance</option>
+                            <option value="cleared">Cleared Students</option>
+                        </select>
+                        <textarea id="notifyMessage" placeholder="Message" rows="5" style="width:100%; padding:10px;"></textarea>
+                        <button class="btn" onclick="sendNotification()">Send via SMS & Email</button>
+                    </div>
+                `;
+            } else if (section === 'reports') {
+                html = `
+                    <div class="card">
+                        <h3>Generate Reports</h3>
+                        <p>Select report type:</p>
+                        <select style="width:100%; padding:10px; margin-bottom:10px;">
+                            <option>Fees Collected (Daily/Weekly/Monthly)</option>
+                            <option>Outstanding Balances</option>
+                            <option>Late Payment Penalties</option>
+                            <option>Transaction Logs</option>
+                        </select>
+                        <button class="btn" onclick="generateReport()">Generate</button>
+                        <div id="reportOutput" style="margin-top:20px;"></div>
+                    </div>
+                `;
+            }
+            main.innerHTML = html;
+        }
+
+        // Mock functions
+        function verifyPayment(id) {
+            alert(`Payment ${id} verified. Student balance updated.`);
+            pendingPayments = pendingPayments.filter(p => p.id !== id);
+            showSection('pending');
+        }
+
+        function rejectPayment(id) {
+            alert(`Payment ${id} rejected.`);
+            pendingPayments = pendingPayments.filter(p => p.id !== id);
+            showSection('pending');
+        }
+
+        function updateFee(category, key, value) {
+            feeStructures[category][key] = parseInt(value);
+        }
+
+        function saveFeeChanges() {
+            alert('Fee structures updated (mock).');
+        }
+
+        function setPenalty() {
+            const ugx = document.getElementById('penaltyUGX').value;
+            const usd = document.getElementById('penaltyUSD').value;
+            const deadline = document.getElementById('deadline').value;
+            alert(`Penalty set: UGX ${ugx} / USD ${usd} after ${deadline}. (Mock)`);
+        }
+
+        function sendNotification() {
+            const recipients = document.getElementById('notifyRecipients').value;
+            const message = document.getElementById('notifyMessage').value;
+            alert(`Notification sent to ${recipients}: "${message}"`);
+        }
+
+        function generateReport() {
+            document.getElementById('reportOutput').innerHTML = '<p>Mock report: Total collected this month: UGX 45.2M. Outstanding: UGX 12.8M.</p>';
+        }
+
+        window.onload = function() {
+            showSection('dashboard');
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIU Financial System - Login</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            width: 400px;
+            margin: 100px auto;
+        }
+         button { width: 100%; padding: 12px; background: #0047ab; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        button:hover { background: #003380; }
+        h2 {
+            text-align: center;
+            color: #0047ab;
+            margin-bottom: 30px;
+        }
+        input[type="email"], input[type="password"], select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .twofa-section {
+            margin-top: 20px;
+            display: none;
+        }
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2>KIU Financial System</h2>
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="School Email" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <select id="role" required>
+                <option value="">Select Role</option>
+                <option value="student">Student</option>
+                <option value="finance">Finance Admin</option>
+                <option value="system">System Admin</option>
+            </select>
+            <button type="submit">Login</button>
+        </form>
+        <div class="twofa-section" id="twofaSection">
+            <p>Two-Factor Authentication</p>
+            <input type="text" id="twofaCode" placeholder="Enter 6-digit code" maxlength="6">
+            <button onclick="verify2FA()">Verify</button>
+        </div>
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        // Initialize user database in localStorage if not exists
+        if (!localStorage.getItem('users')) {
+            // System Admins (generic + new)
+            const systemAdmins = [
+                { name: 'System Admin', email: 'systemadmin@sysadminmc.kiu.ac.ug', password: 'pass123', role: 'system', firstLogin: true },
+                { name: 'Julius Ojulong', email: 'julius@sysadminmc.kiu.ac.ug', password: 'pass123', role: 'system', firstLogin: true },
+                { name: 'Pius Obonyo', email: 'pius@sysadminmc.kiu.ac.ug', password: 'pass123', role: 'system', firstLogin: true },
+                { name: 'Rebecca Akello', email: 'rebecca@sysadminmc.kiu.ac.ug', password: 'pass123', role: 'system', firstLogin: true }
+            ];
+
+            // Finance Admins (generic + new)
+            const financeAdmins = [
+                { name: 'Finance Admin', email: 'financeadmin@finadminmc.kiu.ac.ug', password: 'pass123', role: 'finance', firstLogin: true },
+                { name: 'Gift Lynnette', email: 'gift@finadminmc.kiu.ac.ug', password: 'pass123', role: 'finance', firstLogin: true },
+                { name: 'Noeline Kyaligonza', email: 'noeline@finadminmc.kiu.ac.ug', password: 'pass123', role: 'finance', firstLogin: true },
+                { name: 'Joseph Obongo', email: 'joseph@finadminmc.kiu.ac.ug', password: 'pass123', role: 'finance', firstLogin: true }
+            ];
+
+            // Students (remaining names)
+            const students = [
+                { name: 'Mary', email: 'mary@studmc.kiu.ac.ug', password: 'pass123', role: 'student', studentId: 'STU001', program: 'Health Science', firstLogin: true },
+                { name: 'Phiona', email: 'phiona@studmc.kiu.ac.ug', password: 'pass123', role: 'student', studentId: 'STU002', program: 'Masters', firstLogin: true },
+                { name: 'Lynette', email: 'lynette@studmc.kiu.ac.ug', password: 'pass123', role: 'student', studentId: 'STU003', program: 'Diploma', firstLogin: true },
+                { name: 'Tom', email: 'tom@studmc.kiu.ac.ug', password: 'pass123', role: 'student', studentId: 'STU004', program: 'Health Science', firstLogin: true },
+                { name: 'Adriko', email: 'adriko@studmc.kiu.ac.ug', password: 'pass123', role: 'student', studentId: 'STU005', program: 'Masters', firstLogin: true },
+                { name: 'Samuel', email: 'samuel@studmc.kiu.ac.ug', password: 'pass123', role: 'student', studentId: 'STU006', program: 'Diploma', firstLogin: true },
+                { name: 'Daniel', email: 'daniel@studmc.kiu.ac.ug', password: 'pass123', role: 'student', studentId: 'STU007', program: 'BCS', firstLogin: true }
+            ];
+
+            const users = [...systemAdmins, ...financeAdmins, ...students];
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role').value;
+
+            const users = JSON.parse(localStorage.getItem('users'));
+            const user = users.find(u => u.email === email && u.password === password && u.role === role);
+            if (user) {
+                sessionStorage.setItem('currentUser', JSON.stringify(user));
+                document.getElementById('twofaSection').style.display = 'block';
+                document.getElementById('message').innerText = 'Enter the code sent to your email.';
+            } else {
+                document.getElementById('message').innerText = 'Invalid credentials or role.';
+            }
+        });
+
+        function verify2FA() {
+            const code = document.getElementById('twofaCode').value;
+            if (code === '123456') { // Mock 2FA
+                const user = JSON.parse(sessionStorage.getItem('currentUser'));
+                if (user.firstLogin) {
+                    window.location.href = 'change-password.html';
+                } else {
+                    redirectToDashboard(user);
+                }
+            } else {
+                document.getElementById('message').innerText = 'Invalid 2FA code.';
+            }
+        }
+
+        function redirectToDashboard(user) {
+            if (user.role === 'student') window.location.href = 'dashboard-student.html';
+            else if (user.role === 'finance') window.location.href = 'dashboard-finance.html';
+            else if (user.role === 'system') window.location.href = 'dashboard-system.html';
+        }
+    </script>
+</body>
+</html>

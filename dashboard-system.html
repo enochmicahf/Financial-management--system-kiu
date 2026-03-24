@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Admin - KIU Financial System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>KIU Financial System - System Admin</h1>
+        <div>
+            <span id="welcomeUser"></span>
+            <a href="index.html">Logout</a>
+        </div>
+    </div>
+    <div class="container">
+        <div class="sidebar">
+            <ul>
+                <li><a href="#" onclick="showSection('dashboard')">Dashboard</a></li>
+                <li><a href="#" onclick="showSection('users')">User Management</a></li>
+                <li><a href="#" onclick="showSection('roles')">Roles & Permissions</a></li>
+                <li><a href="#" onclick="showSection('config')">System Configuration</a></li>
+                <li><a href="#" onclick="showSection('email')">Email Settings</a></li>
+                <li><a href="#" onclick="showSection('audit')">Audit Logs</a></li>
+                <li><a href="#" onclick="showSection('backup')">Backup & Restore</a></li>
+            </ul>
+        </div>
+        <div class="main" id="mainContent">
+            <!-- Content will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        let currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+        document.getElementById('welcomeUser').innerText = `Welcome, ${currentUser.name}`;
+
+        // Get users from localStorage
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+
+        function showSection(section) {
+            const main = document.getElementById('mainContent');
+            let html = '';
+
+            if (section === 'dashboard') {
+                html = `
+                    <div class="card">
+                        <h3>System Overview</h3>
+                        <p><strong>Total Users:</strong> ${users.length} (Students: ${users.filter(u => u.role === 'student').length}, Finance: ${users.filter(u => u.role === 'finance').length}, System: ${users.filter(u => u.role === 'system').length})</p>
+                        <p><strong>Pending Approvals (first login):</strong> ${users.filter(u => u.firstLogin).length}</p>
+                        <p><strong>System Status:</strong> All services operational</p>
+                        <p><strong>Last Backup:</strong> 2026-02-18 03:00 AM</p>
+                        <button class="btn" onclick="showSection('users')">Manage Users</button>
+                    </div>
+                `;
+            } else if (section === 'users') {
+                html = `
+                    <div class="card">
+                        <h3>User Management</h3>
+                        <button class="btn" onclick="addUser()">Add New User</button>
+                        <table style="margin-top:15px;">
+                            <tr><th>Name</th><th>Email</th><th>Role</th><th>2FA</th><th>Approved</th><th>Actions</th></tr>
+                            ${users.map(u => `
+                                <tr>
+                                    <td>${u.name}</td>
+                                    <td>${u.email}</td>
+                                    <td>${u.role}</td>
+                                    <td>${u.firstLogin ? 'No' : 'Yes'}</td>
+                                    <td>${!u.firstLogin ? 'Yes' : '<span style="color:orange;">Pending</span>'}</td>
+                                    <td>
+                                        <button class="btn" onclick="editUser('${u.email}')">Edit</button>
+                                        ${u.firstLogin ? `<button class="btn" onclick="approveUser('${u.email}')">Approve</button>` : ''}
+                                        <button class="btn" onclick="disableUser('${u.email}')">Disable</button>
+                                    </td>
+                                </tr>`).join('')}
+                        </table>
+                    </div>
+                `;
+            } else if (section === 'roles') {
+                html = `
+                    <div class="card">
+                        <h3>Roles & Permissions</h3>
+                        <p>Current Roles: Student, Finance Admin, System Admin</p>
+                        <p><strong>Finance Admin Permissions:</strong> Verify payments, generate reports, manage penalties, manage fees</p>
+                        <p><strong>Student Permissions:</strong> View balance, make payments, download exam card, upload proof</p>
+                        <p><strong>System Admin Permissions:</strong> Manage users, configure system, view audit logs</p>
+                        <button class="btn" onclick="editPermissions()">Edit Permissions</button>
+                    </div>
+                `;
+            } else if (section === 'config') {
+                html = `
+                    <div class="card">
+                        <h3>System Configuration</h3>
+                        <label>University Name:</label><br>
+                        <input type="text" value="Kampala International University" style="width:100%; padding:8px;"><br>
+                        <label>Current Semester:</label><br>
+                        <input type="text" value="Semester II 2025/2026" style="width:100%; padding:8px;"><br>
+                        <label>Payment Deadline:</label><br>
+                        <input type="date" value="2026-03-30" style="width:100%; padding:8px;"><br>
+                        <label>Enable 2FA for all users?</label>
+                        <input type="checkbox" checked><br>
+                        <button class="btn" onclick="saveConfig()">Save Changes</button>
+                    </div>
+                `;
+            } else if (section === 'email') {
+                html = `
+                    <div class="card">
+                        <h3>Email Settings</h3>
+                        <label>SMTP Server:</label><br>
+                        <input type="text" value="smtp.kiu.ac.ug" style="width:100%; padding:8px;"><br>
+                        <label>Port:</label><br>
+                        <input type="text" value="587" style="width:100%; padding:8px;"><br>
+                        <label>Username:</label><br>
+                        <input type="text" value="notifications@kiu.ac.ug" style="width:100%; padding:8px;"><br>
+                        <label>Password:</label><br>
+                        <input type="password" value="********" style="width:100%; padding:8px;"><br>
+                        <label>Use TLS:</label> <input type="checkbox" checked><br>
+                        <button class="btn" onclick="saveEmail()">Save Settings</button>
+                    </div>
+                `;
+            } else if (section === 'audit') {
+                html = `
+                    <div class="card">
+                        <h3>Audit Logs</h3>
+                        <table>
+                            <tr><th>Timestamp</th><th>User</th><th>Action</th><th>IP Address</th></tr>
+                            <tr><td>2026-02-18 09:23</td><td>finance1</td><td>Verified payment TX789</td><td>192.168.1.45</td></tr>
+                            <tr><td>2026-02-18 08:15</td><td>student001</td><td>Logged in (2FA)</td><td>10.0.0.23</td></tr>
+                        </table>
+                    </div>
+                `;
+            } else if (section === 'backup') {
+                html = `
+                    <div class="card">
+                        <h3>Backup & Restore</h3>
+                        <p>Last backup: 2026-02-18 03:00 AM (Size: 2.3 GB)</p>
+                        <button class="btn" onclick="backupNow()">Backup Now</button>
+                        <button class="btn" onclick="restoreBackup()">Restore from Backup</button>
+                    </div>
+                `;
+            }
+            main.innerHTML = html;
+        }
+
+        // Mock functions
+        function addUser() { alert('Add user form would appear.'); }
+        function editUser(email) { alert(`Edit user ${email}`); }
+        function approveUser(email) {
+            users = users.map(u => u.email === email ? {...u, firstLogin: false} : u);
+            localStorage.setItem('users', JSON.stringify(users));
+            alert(`User ${email} approved.`);
+            showSection('users');
+        }
+        function disableUser(email) { alert(`User ${email} disabled.`); }
+        function editPermissions() { alert('Edit permissions dialog.'); }
+        function saveConfig() { alert('Configuration saved.'); }
+        function saveEmail() { alert('Email settings saved.'); }
+        function backupNow() { alert('Backup started.'); }
+        function restoreBackup() { alert('Restore process initiated.'); }
+
+        window.onload = function() {
+            showSection('dashboard');
+        };
+    </script>
+</body>
+</html>
